@@ -23,6 +23,7 @@ class Config:
     # App settings
     APP_URL = os.environ.get("APP_URL", "http://localhost:5000")
     SIGNUP_CHANNEL = os.environ.get("SIGNUP_CHANNEL", "admin-signups")
+    SIGNUP_SPAM_CHANNEL = os.environ.get("SIGNUP_SPAM_CHANNEL", "admin-signups-spam")
     COC_URL = os.environ.get("COC_URL")
 
     # Auto banned emails
