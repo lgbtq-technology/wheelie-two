@@ -19,29 +19,38 @@ def handle_signup():
     if not data:
         return jsonify({"error": "missing parameters"}), 400
 
+    name = data.get("name", "")
     email = data.get("email")
+    about = data.get("about", "")
     logger.info("Signup request: %s", email)
 
+    # Silently drop banned emails
     if email and any(
         fnmatch.fnmatch(email, pat)
         for pat in current_app.config.get("BANNED_EMAILS", [])
     ):
         logger.info("Silently dropping banned email: %s", email)
-        redirect_uri = data.get("redirect_uri")
-        if redirect_uri:
-            return redirect(redirect_uri)
-        return "signup request sent", 200
 
-    channel = current_app.config["SIGNUP_CHANNEL"]
+    # Send http/s in name or about field to spam channel
+    elif "://" in name or "://" in about:
+        logger.info("Spam filtering bad name/about: %s, %s", name, about)
+        channel = current_app.config["SIGNUP_SPAM_CHANNEL"]
+        try:
+            send_signup_prompt(channel, data)
+        except Exception as e:
+            logger.exception("Signup spam prompt send error")
+            return jsonify({"msg": str(e)}), 500
 
-    try:
-        send_signup_prompt(channel, data)
+    # Let them through
+    else:
+        channel = current_app.config["SIGNUP_CHANNEL"]
+        try:
+            send_signup_prompt(channel, data)
+        except Exception as e:
+            logger.exception("Signup prompt send error")
+            return jsonify({"msg": str(e)}), 500
 
-        redirect_uri = data.get("redirect_uri")
-        if redirect_uri:
-            return redirect(redirect_uri)
-        return "signup request sent", 200
-
-    except Exception as e:
-        logger.exception("Signup error")
-        return jsonify({"msg": str(e)}), 500
+    redirect_uri = data.get("redirect_uri")
+    if redirect_uri:
+        return redirect(redirect_uri)
+    return "signup request sent", 200
