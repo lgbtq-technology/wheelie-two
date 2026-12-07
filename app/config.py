@@ -27,7 +27,9 @@ class Config:
     COC_URL = os.environ.get("COC_URL")
 
     # Auto banned emails
-    BANNED_EMAILS = ["zekisuquc*@gmail.com"]
+    BANNED_EMAILS = [
+        x.strip() for x in os.environ.get("BANNED_EMAILS", "").split(",") if x.strip()
+    ]
 
 
 class DevelopmentConfig(Config):
